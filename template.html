@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+<meta name="theme-color" content="#1d1d1d">
+<link rel="canonical" href="{{base}}{{path}}">
+<link rel="alternate" hreflang="ru" href="{{base}}/"><link rel="alternate" hreflang="kk" href="{{base}}/kk/"><link rel="alternate" hreflang="x-default" href="{{base}}/">
+<meta property="og:type" content="website"><meta property="og:title" content="{{title}}"><meta property="og:description" content="{{desc}}"><meta property="og:image" content="{{base}}/assets/og.jpg"><meta property="og:url" content="{{base}}{{path}}"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}assets/icon.png"><link rel="apple-touch-icon" href="{{root}}assets/icon.png">
+<link rel="preload" href="{{root}}assets/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css?v={{v}}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ымда","operatingSystem":"macOS 14.4","applicationCategory":"AccessibilityApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"KZT"},"inLanguage":["ru","kk"],"url":"{{base}}{{path}}","downloadUrl":"{{dmg}}"}</script>
+</head>
+<body data-root="{{root}}" data-lang="{{lang}}">
+<a class="skip" href="#main">{{skip}}</a>
+<div class="bar"><span>{{bar}} <a href="#truth">{{bar_link}}</a></span></div>
+<header><nav aria-label="{{nav}}">
+  <a class="logo" href="{{self}}">Ымда</a>
+  <div class="links"><a href="#try">{{n_try}}</a><a href="#pack">{{n_pack}}</a><a href="#write">{{n_write}}</a><a href="#set">{{n_set}}</a><a href="#truth">{{n_truth}}</a></div>
+  <div class="side"><a href="{{other}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a><a class="pill small" href="{{dmg}}">{{get}}</a></div>
+</nav></header>
+<main id="main">
+
+<section class="screen hero">
+  <video class="cover" src="{{root}}assets/hero.mp4" poster="{{root}}assets/hero.jpg" autoplay muted loop playsinline aria-label="{{hero_alt}}"></video>
+  <div class="copy"><h1>{{h1}}</h1><p class="lead">{{h1_sub}}</p><a class="pill light" href="{{dmg}}">{{get_mac}}</a></div>
+  <ul class="strip"><li><b>{{s1}}</b><span>{{s1b}}</span></li><li><b>{{s2}}</b><span>{{s2b}}</span></li><li><b>{{s3}}</b><span>{{s3b}}</span></li></ul>
+</section>
+
+<section class="try" id="try">
+  <canvas id="signer" aria-label="{{canvas_alt}}" role="img"></canvas>
+  <div class="top"><div><h3>{{try_h}}</h3><ul class="chips"><li>{{c1}}</li><li>{{c2}}</li><li>{{c3}}</li><li>{{c4}}</li></ul></div>
+    <div class="switch" role="group" aria-label="{{try_lang}}"><button type="button" data-say="ru" aria-pressed="{{ru_on}}">Русский</button><button type="button" data-say="kk" aria-pressed="{{kk_on}}">Қазақша</button></div></div>
+  <div class="now" aria-live="polite"></div>
+  <div class="talk">
+    <div class="arrows"><button type="button" data-step="-1" aria-label="{{prev}}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m11 3-6 6 6 6"/></svg></button><button type="button" data-step="1" aria-label="{{next}}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m7 3 6 6-6 6"/></svg></button></div>
+    <form><input type="text" maxlength="160" aria-label="{{try_ph}}" placeholder="{{try_ph}}" autocomplete="off"><button class="pill">{{show}}</button></form>
+    <p class="note">{{try_note}}</p>
+  </div>
+</section>
+
+<section class="steps"><h2 class="big">{{steps_h}}</h2>
+  <div class="reveal"><div class="pin"><video src="{{root}}assets/tv.mp4" poster="{{root}}assets/tv.jpg" muted loop playsinline preload="metadata" data-play aria-label="{{tv_alt}}"></video></div></div>
+</section>
+<section class="after"><h2 class="big">{{corner_h}}</h2><p class="lead">{{corner_p}}</p><a class="pill light" href="{{dmg}}">{{get_mac}}</a></section>
+
+<section class="pack" id="pack" aria-label="{{n_pack}}"><div class="two">
+  <div class="list" role="tablist" aria-orientation="vertical">
+    <button role="tab" aria-selected="true">{{f1}}</button><button role="tab" aria-selected="false">{{f2}}</button><button role="tab" aria-selected="false">{{f3}}</button><button role="tab" aria-selected="false">{{f4}}</button><button role="tab" aria-selected="false">{{f5}}</button><button role="tab" aria-selected="false">{{f6}}</button><button role="tab" aria-selected="false">{{f7}}</button><button role="tab" aria-selected="false">{{f8}}</button>
+  </div>
+  <div class="stage">
+    <article class="on"><video src="{{root}}assets/corner.mp4" poster="{{root}}assets/corner.jpg" muted loop playsinline preload="none" data-play></video><div class="cap"><span>{{f1c}}</span></div></article>
+    <article><img src="{{root}}assets/bg_steppe.jpg" alt="" loading="lazy"><div class="mid"><div class="bubble">{{b1}}</div><div class="bubble me">{{b2}}</div><div class="bubble">{{b3}}</div></div><div class="cap"><span>{{f2c}}</span></div></article>
+    <article><img src="{{root}}assets/bg_dusk.jpg" alt="" loading="lazy"><div class="mid"><div class="card"><div class="ph">{{fix_ph}}</div><div class="words">{{fix_words}}</div><div class="menu">{{fix_menu}}</div></div></div><div class="cap"><span>{{f3c}}</span></div></article>
+    <article><video src="{{root}}assets/spell.mp4" poster="{{root}}assets/spell.jpg" muted loop playsinline preload="none" data-play></video><div class="cap"><span>{{f4c}}</span></div></article>
+    <article><img src="{{root}}assets/bg_steppe.jpg" alt="" loading="lazy"><div class="mid"><div class="card"><p>{{sel}}</p><div class="menu"><span>{{m1}}</span><span class="hot">{{m2}}</span></div></div></div><div class="cap"><span>{{f5c}}</span></div></article>
+    <article><img src="{{root}}assets/bg_dusk.jpg" alt="" loading="lazy"><div class="mid"><div class="wave">{{wave}}</div><div class="say">{{voice}}</div></div><div class="cap"><span>{{f6c}}</span></div></article>
+    <article><img src="{{root}}assets/bg_steppe.jpg" alt="" loading="lazy"><div class="mid"><div class="keys"><div><kbd>⌥</kbd><kbd>⌘</kbd><kbd>A</kbd>{{k1}}</div><div><kbd>⌥</kbd><kbd>⌘</kbd><kbd>S</kbd>{{k2}}</div></div></div><div class="cap"><span>{{f7c}}</span></div></article>
+    <article><img src="{{root}}assets/bg_dusk.jpg" alt="" loading="lazy"><div class="mid"><div class="say">{{off}}</div></div><div class="cap"><span>{{f8c}}</span></div></article>
+  </div>
+</div></section>
+
+<section class="write" id="write"><div><h2 class="big">{{write_h}}</h2><p class="lead">{{write_p}}</p><ul><li>{{w1}}</li><li>{{w2}}</li><li>{{w3}}</li></ul></div>
+  <figure><img src="{{root}}assets/app_signs_{{lang}}.png" width="840" height="1176" alt="{{write_alt}}" loading="lazy"></figure></section>
+
+<section class="screen set" id="set">
+  <img class="cover" src="{{root}}assets/set.jpg" alt="" loading="lazy">
+  <div class="body"><h2 class="big">{{set_h}}</h2>
+    <div class="panel" role="tabpanel"><p>{{i1}}</p><p><a class="pill light small" href="{{dmg}}">{{get_size}}</a></p></div>
+    <div class="panel" role="tabpanel" hidden><p>{{i2}}</p></div>
+    <div class="panel" role="tabpanel" hidden><p>{{i3}}</p><p>{{i3b}}</p></div>
+    <div class="panel" role="tabpanel" hidden><p>{{i4}}</p><ul class="allow"><li><b>{{a1}}</b> <span>{{a1b}}</span></li><li><b>{{a2}}</b> <span>{{a2b}}</span></li><li><b>{{a3}}</b> <span>{{a3b}}</span></li></ul></div>
+  </div>
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true">1. {{t1}}</button><button role="tab" aria-selected="false">2. {{t2}}</button><button role="tab" aria-selected="false">3. {{t3}}</button><button role="tab" aria-selected="false">4. {{t4}}</button></div>
+</section>
+
+<section class="truth" id="truth"><div><h2 class="big">{{truth_h}}</h2><p class="lead">{{truth_p}}</p></div>
+  <table><tbody>{{rows}}</tbody></table>
+  <div class="limits"><h3>{{limits_h}}</h3><ul>{{limits}}</ul></div></section>
+
+<section class="ask"><h2 class="big">{{ask_h}}</h2><div>{{faq}}</div></section>
+
+<section class="last"><img class="cover" src="{{root}}assets/last.jpg" alt="" loading="lazy"><div><h2 class="big">{{last_h}}</h2><p>{{last_p}}</p><a class="pill light" href="{{dmg}}">{{get_mac}}</a></div></section>
+</main>
+<footer><div class="cols"><div><h2>Ымда</h2><ul><li><a href="#try">{{n_try}}</a></li><li><a href="#pack">{{n_pack}}</a></li><li><a href="#set">{{n_set}}</a></li><li><a href="#truth">{{n_truth}}</a></li></ul></div>
+  <div><h2>{{f_get}}</h2><ul><li><a href="{{dmg}}">Ymda.dmg</a></li><li><a href="{{release}}">{{f_sum}}</a></li><li><a href="{{other}}" lang="{{other_lang}}">{{other_name}}</a></li></ul></div>
+  <div><h2>{{f_lic}}</h2><p>{{lic1}}</p><p>{{lic2}}</p></div></div>
+  <div class="word" aria-hidden="true">Ымда</div><div class="legal"><span>© 2026 Ымда</span><span>{{legal}}</span></div></footer>
+<script type="module" src="{{root}}assets/site.js?v={{v}}"></script>
+</body></html>

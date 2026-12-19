@@ -1,0 +1,13 @@
+Ымда 1.0
+
+Распознавание жестов: модель S3D из проекта Easy_sign (ai-forever), лицензия CC BY-SA 4.0, github.com/ai-forever/easy_sign. Изменений в модели нет.
+
+Движения аватара получены из видео набора данных Slovo: Russian Sign Language Dataset (А. Капитанов, К. Кванчиани, А. Нагаев, Е. Петрова), вариант лицензии CC BY-SA 4.0, github.com/hukenovs/slovo. Из видео взяты только координаты суставов; файл signs.bin распространяется на условиях CC BY-SA 4.0.
+
+Казахские дактильные буквы построены по таблице из статьи «A comparison of convolutional neural networks for Kazakh sign language recognition», CC BY 4.0, doi.org/10.5281/zenodo.5642519.
+
+Распознавание речи: GigaAM Multilingual (SaluteDevices), лицензия MIT, в формате ONNX от istupakov. Поиск речи: Silero VAD, лицензия MIT.
+
+Формы русских слов: pymorphy3 и словарь OpenCorpora, CC BY-SA 3.0.
+
+Запуск моделей: ONNX Runtime (Microsoft), лицензия MIT.
