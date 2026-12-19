@@ -1,8 +1,8 @@
-// The signer from the Ymda app, rebuilt for the browser: same skeleton data, same dictionary rules, smaller vocabulary.
+// The signer from the Ishara app, rebuilt for the browser: same skeleton data, same dictionary rules, smaller vocabulary.
 import * as T from './three.module.min.js';
 
 const DIMS = 149;
-const CHAINS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]];
+const CHAINS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 const V = (x, y, z) => new T.Vector3(x, y, z);
 
 export async function loadData(base) {
@@ -128,85 +128,113 @@ export class Player {
 
 /* ---------- figure ---------- */
 
-function loft(rings, sides) {
-  const p = [], n = [], idx = [];
-  const pt = (r, k) => { const a = k / sides * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), e = r[4] || 2; return V(r[1] * Math.sign(c) * Math.abs(c) ** (2 / e), r[0], (r[3] || 0) + r[2] * Math.sign(s) * Math.abs(s) ** (2 / e)); };
-  const g = rings.map(r => Array.from({ length: sides + 1 }, (_, k) => pt(r, k % sides)));
-  rings.forEach((_, i) => { for (let k = 0; k <= sides; k++) {
-    const v = g[i][k]; p.push(v.x, v.y, v.z);
-    const du = g[i][(k + 1) % sides].clone().sub(g[i][(k + sides - 1) % sides]), dv = g[Math.min(i + 1, rings.length - 1)][k].clone().sub(g[Math.max(i - 1, 0)][k]);
-    const m = dv.cross(du); if (m.lengthSq() < 1e-14) m.set(0, i ? 1 : -1, 0); m.normalize(); n.push(m.x, m.y, m.z);
-  } });
-  const w = sides + 1;
-  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < sides; k++) { const a = i * w + k; idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
-  const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); b.setIndex(idx); return b;
+const Q = (x = 0, y = 0, z = 0, w = 1) => new T.Quaternion(x, y, z, w), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
+const mul = (...q) => q.reduce((a, b) => a.clone().multiply(b)), spin = (axis, a) => Q().setFromAxisAngle(axis, a), mix = (a, b, t) => a.clone().slerp(b, t), act = (q, v) => v.clone().applyQuaternion(q);
+/* Rotation whose y axis follows `along` and whose x axis leans to `across`. */
+function frame(along, across) {
+  const y = along.clone().normalize(), x = across.clone().addScaledVector(y, -across.dot(y));
+  if (x.lengthSq() < 1e-10) x.copy(Math.abs(y.x) < .9 ? X : Z).addScaledVector(y, -(Math.abs(y.x) < .9 ? y.x : y.z));
+  x.normalize(); return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y)));
 }
-const UP = V(0, 1, 0), tmp = V();
-class Bone {
-  constructor(r0, r1, len, mat, parent) {
-    const R = []; for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI / 2; R.push([-r0 * Math.cos(a), Math.max(1e-4, r0 * Math.sin(a)), Math.max(1e-4, r0 * Math.sin(a))]); }
-    for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI / 2, r = Math.max(1e-4, r1 * Math.cos(a)); R.push([len + r1 * Math.sin(a), r, r]); }
-    this.len = len; this.m = new T.Mesh(loft(R, 14), mat); this.m.castShadow = this.m.receiveShadow = true; parent.add(this.m);
+/* Share `t` of the twist around `axis` that leads from a to b. */
+function twist(a, b, axis, t) {
+  const d = mul(b, a.clone().invert()); let g = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w);
+  if (g > Math.PI) g -= 2 * Math.PI; else if (g < -Math.PI) g += 2 * Math.PI;
+  return mul(spin(axis, g * t), a);
+}
+
+/* Same rules as HumanRig.swift in the app. */
+class Rig {
+  constructor(bones) {
+    this.b = bones.map(b => ({ ...b, head: V(...b.head), tail: V(...b.tail) })); this.i = Object.fromEntries(bones.map((b, i) => [b.name, i]));
+    this.place = this.b.map(b => b.head.clone()); this.turn = this.b.map(() => Q());
+    const h = n => this.b[this.i[n]].head;
+    this.arms = ['.R', '.L'].map(s => {
+      const u = h('lowerarm01' + s).clone().sub(h('upperarm01' + s)), f = h('wrist' + s).clone().sub(h('lowerarm01' + s)), at = n => this.i[n + s];
+      return { clav: at('clavicle'), sh: at('shoulder01'), u1: at('upperarm01'), u2: at('upperarm02'), f1: at('lowerarm01'), f2: at('lowerarm02'), w: at('wrist'), palm: [1, 2, 3, 4].map(k => at('metacarpal' + k)), fingers: [1, 2, 3, 4, 5].map(f => [1, 2, 3].map(j => at(`finger${f}-${j}`))),
+        ul: u.length(), fl: f.length(), ud: u.normalize(), fd: f.normalize(), rest: frame(h('finger3-1' + s).clone().sub(h('wrist' + s)), h('finger2-1' + s).clone().sub(h('finger5-1' + s))) };
+    });
   }
-  place(a, b) { tmp.copy(b).sub(a); const l = Math.max(tmp.length(), 1e-5); this.m.position.copy(a); this.m.quaternion.setFromUnitVectors(UP, tmp.divideScalar(l)); this.m.scale.set(1, l / this.len, 1); }
+  follow(i, q) { const b = this.b[i], p = b.parent; this.place[i] = p < 0 ? b.head.clone() : act(this.turn[p], b.head.clone().sub(this.b[p].head)).add(this.place[p]); this.turn[i] = q; }
+  apply(p, breath) {
+    const still = Q(), at = n => this.i[n], sway = mul(spin(Z, -p[138] * .16), spin(X, -.012 * breath));
+    ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'].forEach((n, k) => this.follow(at(n), mix(still, sway, (k + 1) / 5)));
+    const look = mul(spin(Z, p[142]), spin(Y, p[140]), spin(X, -p[141] * .8));
+    ['neck01', 'neck02', 'neck03'].forEach((n, k) => this.follow(at(n), mix(sway, look, [.18, .4, .65][k])));
+    this.follow(at('head'), look); this.follow(at('jaw'), look); for (const e of ['eye.R', 'eye.L']) this.follow(at(e), mix(look, still, .75));
+    this.arms.forEach((a, s) => this.arm(a, p, s, sway));
+  }
+  arm(a, p, s, body) {
+    const o = s * 69, side = s ? 1 : -1, P = i => V(p[o + i], p[o + i + 1], p[o + i + 2]), hand = i => P(6 + i * 3), seenElbow = P(0), b = this.b;
+    const palm = mul(frame(hand(9).sub(hand(0)), hand(5).sub(hand(17))), a.rest.clone().invert()), fingers = [], gap = V(0, 0, 0);
+    a.fingers.forEach((js, f) => {
+      let q = palm.clone(); const row = [], tip = act(palm, b[js[0]].head.clone().sub(b[a.w].head));
+      js.forEach((n, j) => {
+        const rest = (j < 2 ? b[js[j + 1]].head : b[n].tail).clone().sub(b[n].head), seen = hand(CHAINS[f][j + 1]).sub(hand(CHAINS[f][j]));
+        if (seen.length() > 1e-5) { const from = act(q, rest).normalize(), to = seen.normalize(); if (from.dot(to) > -.98) q = mul(Q().setFromUnitVectors(from, to), q); }
+        row.push(q); tip.add(act(q, rest));
+      });
+      fingers.push(row); if (f === 1 || f === 2) gap.add(hand(CHAINS[f][3]).sub(tip).multiplyScalar(.5));
+    });
+    if (gap.length() > .14) gap.setLength(.14);
+    const seenWrist = P(3).add(gap), rise = Math.max(0, seenElbow.y + .45), fwd = Math.max(0, seenWrist.z - .3), lift = mul(spin(Z, side * Math.min(.34, rise * .34)), spin(Y, -side * Math.min(.12, fwd * .2)));
+    this.follow(a.clav, mul(lift, body)); this.follow(a.sh, mix(body, mul(lift, body), .6)); this.follow(a.u1, body);
+    const origin = this.place[a.u1], reach = seenWrist.clone().sub(origin), l = Math.min(Math.max(reach.length(), Math.abs(a.ul - a.fl) + .1), (a.ul + a.fl) * .992); reach.setLength(l);
+    const u = reach.clone().divideScalar(l), along = (a.ul ** 2 - a.fl ** 2 + l * l) / (2 * l), out = Math.sqrt(Math.max(0, a.ul ** 2 - along ** 2)), bend = seenElbow.sub(origin); bend.addScaledVector(u, -bend.dot(u));
+    if (bend.length() < 1e-3) { bend.set(side * .4, -1, -.3); bend.addScaledVector(u, -bend.dot(u)); } bend.normalize();
+    const elbow = origin.clone().addScaledVector(u, along).addScaledVector(bend, out), wrist = origin.clone().add(reach), up = elbow.clone().sub(origin).normalize(), fore = wrist.clone().sub(elbow).normalize();
+    const rest = a.ud.clone().cross(Z).normalize(), hinge = up.clone().cross(bend.clone().negate()).addScaledVector(up.clone().cross(fore), .5).normalize();
+    const upper = mul(frame(up, hinge), frame(a.ud, rest).invert()), lower = mul(frame(fore, hinge), frame(a.fd, rest).invert()), swing = mul(Q().setFromUnitVectors(act(body, a.ud).normalize(), up), body);
+    this.turn[a.u1] = twist(swing, upper, up, .45); this.follow(a.u2, upper);
+    this.place[a.f1] = elbow; this.turn[a.f1] = twist(lower, palm, fore, .22);
+    this.place[a.f2] = elbow.clone().addScaledVector(fore, b[a.f2].head.distanceTo(b[a.f1].head)); this.turn[a.f2] = twist(lower, palm, fore, .68);
+    this.place[a.w] = wrist; this.turn[a.w] = palm; for (const m of a.palm) this.follow(m, palm);
+    a.fingers.forEach((js, f) => js.forEach((n, j) => this.follow(n, fingers[f][j])));
+  }
+}
+
+function studio(renderer) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'), im = g.createImageData(256, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) { const v = y / 128, u = x / 256, l = .86 - .62 * v + Math.exp(-(((u - .36) / .07) ** 2) - ((v - .36) / .16) ** 2) * .55 + Math.exp(-(((u - .68) / .1) ** 2) - ((v - .42) / .2) ** 2) * .2, k = (y * 256 + x) * 4; im.data.set([l * 252, l * 250, l * 250, 255], k); }
+  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.mapping = T.EquirectangularReflectionMapping; t.colorSpace = T.SRGBColorSpace;
+  const p = new T.PMREMGenerator(renderer), e = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return e;
 }
 
 export class Figure {
-  constructor(canvas) {
-    this.r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap;
-    this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(26, 1, 1, 30); this.cam.position.set(0, -.43, 7.6);
-    const mat = (c, rough) => new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 });
-    this.skin = mat(0xe6b091, .62); this.shirt = mat(0x1a2b45, .9); this.hair = mat(0x21170f, .5);
-    const light = (c, i, x, y, z, sh) => { const l = new T.DirectionalLight(c, i); l.position.set(x, y, z); if (sh) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2.4, near: .5, far: 14 }); l.shadow.bias = -.002; l.shadow.normalBias = .03; l.shadow.radius = 4; } this.scene.add(l); };
-    light(0xfff6ea, 2.5, -2.2, 3, 5, true); light(0xcce0ff, .9, 3.6, .8, 3.2); light(0xbfdbff, 1.5, 1.6, 2.4, -4); this.scene.add(new T.AmbientLight(0xf2f2ff, 1.25));
-    this.body(); this.arms = [0, 1].map(() => this.arm()); this.clock = 0;
+  static async load(canvas, base) {
+    const [meta, bin] = await Promise.all([fetch(base + 'signer.json').then(r => r.json()), fetch(base + 'signer.bin').then(r => r.arrayBuffer())]);
+    const loader = new T.TextureLoader(), maps = await Promise.all(meta.parts.map(p => p.texture ? loader.loadAsync(base + p.texture.replace(/\.\w+$/, '.webp')) : null));
+    return new Figure(canvas, meta, bin, maps);
   }
-  add(geo, m, pos, scale, parent) { const x = new T.Mesh(geo, m); if (pos) x.position.set(...pos); if (scale) x.scale.set(...scale); x.castShadow = x.receiveShadow = true; parent.add(x); return x; }
-  body() {
-    const { skin, shirt, hair } = this, S = this.scene, torso = this.torso = new T.Group(), head = this.head = new T.Group(); S.add(torso, head); torso.scale.set(1.17, 1.13, 1.17); torso.position.y = .03;
-    this.add(loft([[-2.5, .43, .24, 0, 2.4], [-1.7, .42, .235, 0, 2.4], [-1.2, .41, .23, 0, 2.4], [-.75, .445, .245, .01, 2.4], [-.4, .455, .25, .01, 2.5], [-.15, .46, .225, 0, 2.4], [-.02, .45, .2, -.01, 2.2], [.045, .405, .18, -.015, 2.1], [.105, .315, .165, -.02], [.175, .212, .152, -.02], [.21, .175, .142, -.02], [.225, .16, .135, -.02]], 44), shirt, null, null, torso);
-    const rib = this.add(new T.TorusGeometry(.152, .02, 12, 40), new T.MeshStandardMaterial({ color: 0x2b4566, roughness: .9 }), [0, .22, -.018], null, torso); rib.rotation.x = Math.PI / 2 + .12;
-    this.add(loft([[.05, .142, .125, -.02], [.25, .126, .12, -.02], [.45, .122, .12, -.01], [.62, .12, .115, 0]], 26), skin, null, [1.2, 1, 1.2], S);
-    head.scale.setScalar(1.39);
-    this.add(loft([[-.262, .002, .002, .1], [-.256, .05, .05, .1], [-.235, .088, .09, .085], [-.19, .128, .135, .055, 2.1], [-.12, .163, .178, .025, 2.2], [-.03, .184, .205, .005, 2.2], [.06, .192, .215, 0, 2.2], [.14, .188, .212, -.005, 2.1], [.21, .165, .185, -.012], [.262, .118, .13, -.018], [.288, .06, .065, -.02], [.295, .002, .002, -.02]], 40), skin, null, null, head);
-    this.add(loft([[-.1, .16, .12, -.105], [-.02, .196, .15, -.085], [.07, .207, .165, -.072, 2.1], [.135, .208, .195, -.045, 2.1], [.185, .203, .228, -.008, 2.1], [.235, .18, .218, -.004], [.285, .135, .165, -.012], [.318, .075, .095, -.02], [.328, .002, .002, -.02]], 40), hair, null, null, head);
-    const sweep = this.add(new T.SphereGeometry(.1, 28, 20), hair, [.045, .215, .135], [1.45, .52, .82], head); sweep.rotation.set(.25, 0, -.2);
-    const ball = r => new T.SphereGeometry(r, 24, 18), std = (c, r) => new T.MeshStandardMaterial({ color: c, roughness: r });
-    this.lids = []; this.brows = [];
-    for (const s of [-1, 1]) {
-      this.add(ball(.045), skin, [s * .19, -.015, -.01], [.42, 1, .68], head);
-      const eye = new T.Group(); eye.position.set(s * .077, .032, .172); head.add(eye);
-      this.add(ball(.034), std(0xf7f7f7, .25), null, null, eye); this.add(ball(.0185), std(0x301c12, .2), [0, 0, .0235], [1, 1, .62], eye);
-      this.add(ball(.004), new T.MeshBasicMaterial({ color: 0xffffff }), [.006, .008, .0345], null, eye);
-      const lid = this.add(new T.SphereGeometry(.0375, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), skin, null, null, eye); this.lids.push(lid);
-      const brow = this.add(new T.CapsuleGeometry(.0095, .067, 6, 12), hair, [s * .079, .118, .203], null, head); this.brows.push(brow);
-    }
-    this.add(loft([[-.052, .002, .002, .01], [-.046, .026, .024, .01], [-.03, .0285, .033, .006], [0, .018, .024, 0], [.055, .011, .012, -.006], [.07, .002, .002, -.01]], 18), skin, [0, -.028, .203], [1, 1.05, 1.1], head);
-    this.lips = this.add(ball(.056), std(0xbd6b61, .5), [0, -.137, .176], null, head); this.mouth = this.add(ball(.044), std(0x3d1212, .8), [0, -.137, .184], null, head);
-  }
-  arm() {
-    const b = (r0, r1, l, m) => new Bone(r0, r1, l, m, this.scene), { skin, shirt } = this;
-    const len = [[.115, .085, .07], [.115, .068, .055], [.128, .078, .058], [.118, .074, .056], [.092, .055, .05]], rad = [[.041, .035, .031, .026], [.033, .029, .026, .0225], [.034, .03, .027, .023], [.032, .028, .025, .022], [.028, .025, .022, .0195]];
-    return { upper: b(.146, .108, .95, shirt), fore: b(.108, .07, .86, shirt), cuff: b(.09, .097, .1, shirt),
-      fingers: len.map((l, f) => l.map((x, j) => b(rad[f][j] * 1.2, rad[f][j + 1] * 1.2, x * 1.2, skin))),
-      palm: [b(.062, .05, .126, skin), ...[.235, .23, .215, .2].map((l, i) => b(.062, [.048, .048, .046, .042][i], l * 1.2, skin))],
-      web: [0, 1, 2].map(() => b(.045, .045, .092, skin)).concat(b(.051, .046, .12, skin), b(.055, .053, .168, skin)) };
+  constructor(canvas, meta, bin, maps) {
+    this.r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap;
+    this.scene = new T.Scene(); this.scene.environment = studio(this.r); this.scene.environmentIntensity = .95;
+    this.cam = new T.PerspectiveCamera(25, 1, 1, 30); this.cam.position.set(0, -.33, 7.6);
+    const light = (c, i, x, y, z, sh) => { const l = new T.DirectionalLight(c, i); l.position.set(x, y, z); if (sh) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2.4, near: .5, far: 14 }); l.shadow.bias = -.002; l.shadow.normalBias = .02; l.shadow.radius = 4; } this.scene.add(l); };
+    light(0xfff6ea, 2.5, -2.4, 2.6, 5, true); light(0xd6e8ff, .6, 3.6, .8, 3.2); light(0xdbebff, 1.5, 1.8, 2.4, -4);
+    this.rig = new Rig(meta.bones); this.nodes = this.rig.b.map(b => { const n = new T.Bone(); n.position.copy(b.head); this.scene.add(n); return n; });
+    const inverse = this.rig.b.map(b => new T.Matrix4().makeTranslation(-b.head.x, -b.head.y, -b.head.z)), skeleton = new T.Skeleton(this.nodes, inverse);
+    this.faces = []; this.shown = {}; this.clock = 1;
+    meta.parts.forEach((p, k) => {
+      const n = p.vertices, F = (o, c) => new T.BufferAttribute(new Float32Array(bin.slice(o, o + n * c * 4)), c), g = new T.BufferGeometry();
+      g.setAttribute('position', F(p.offset, 3)); g.setAttribute('normal', F(p.offset + n * 12, 3)); g.setAttribute('uv', F(p.offset + n * 24, 2));
+      g.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(bin.slice(p.offset + n * 32, p.offset + n * 40)), 4)); g.setAttribute('skinWeight', F(p.offset + n * 40, 4));
+      g.setIndex(new T.BufferAttribute(new Uint32Array(bin.slice(p.index, p.index + p.triangles * 12)), 1));
+      const t = maps[k]; if (t) { t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; }
+      const m = new T.MeshStandardMaterial({ map: t, metalness: 0, roughness: { body: .56, eyes: .12, teeth: .35, hair: .68, top: .92 }[p.name] ?? .8 });
+      if (p.name === 'eyes') m.alphaTest = .4; // the clear cornea must not hide the iris
+      if (p.name === 'hair') { m.alphaTest = .5; m.side = T.DoubleSide; } else if (p.name === 'brows' || p.name === 'lashes') { m.transparent = true; m.alphaTest = .08; m.depthWrite = false; m.side = T.DoubleSide; }
+      if (p.shapes.length) { g.morphTargetsRelative = true; g.morphAttributes.position = p.shapes.map(([, o]) => F(o, 3)); }
+      const mesh = new T.SkinnedMesh(g, m); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = !['brows', 'lashes'].includes(p.name); mesh.bind(skeleton, new T.Matrix4()); this.scene.add(mesh);
+      if (p.shapes.length) this.faces.push([mesh, p.shapes.map(x => x[0])]);
+    });
   }
   apply(p, dt) {
-    for (let s = 0; s < 2; s++) {
-      const o = s * 69, A = this.arms[s], e = V(p[o], p[o + 1], p[o + 2]), w = V(p[o + 3], p[o + 4], p[o + 5]), sh = V(s ? .462 : -.462, -.065, -.01);
-      A.upper.place(sh, e); A.fore.place(e, w); const d = e.clone().sub(w).normalize(); A.cuff.place(w.clone().addScaledVector(d, .11), w.clone().addScaledVector(d, .21));
-      const h = Array.from({ length: 21 }, (_, i) => V(w.x + p[o + 6 + i * 3], w.y + p[o + 7 + i * 3], w.z + p[o + 8 + i * 3])), mid = (a, b, k) => a.clone().lerp(b, k);
-      CHAINS.forEach((c, f) => { for (let j = 1; j < 4; j++) A.fingers[f][j - 1].place(h[c[j]], h[c[j + 1]]); });
-      A.palm[0].place(h[0], h[1]); [5, 9, 13, 17].forEach((m, i) => A.palm[i + 1].place(h[0], h[m])); for (let i = 0; i < 3; i++) A.web[i].place(h[5 + i * 4], h[9 + i * 4]);
-      A.web[3].place(h[1], mid(h[5], h[0], .5)); A.web[4].place(mid(h[0], h[5], 2 / 3), mid(h[0], h[17], 2 / 3));
-    }
-    const H = this.head; H.position.set(p[138], .687 + p[139] * .8, 0); H.rotation.set(-p[141] * .8, p[140], p[142]); this.torso.rotation.z = -p[138] * .12;
-    const [open, up, down, smile, pucker, shut] = p.subarray(143, 149); this.clock += dt; const b = this.clock % 3.7, blink = Math.max(shut > .55 ? 1 : 0, b < .14 ? Math.sin(b / .14 * Math.PI) : 0);
-    for (const l of this.lids) l.rotation.x = -1.15 + blink * 1.25;
-    this.brows.forEach((x, i) => { x.position.y = .118 + up * .035 - down * .02; x.rotation.z = (i ? -1 : 1) * (.03 - down * .2 + up * .1) + Math.PI / 2; });
-    this.mouth.scale.set(1 + smile * .35 - pucker * .45, (.16 + Math.min(open, .7) * 1.9) * .3, .44); this.lips.scale.set(1 + smile * .35 - pucker * .35, (.62 + Math.min(open, .7) * 1.35 + pucker * .4) * .3, .42);
+    this.clock += dt; this.rig.apply(p, Math.sin(this.clock * 1.5)); this.nodes.forEach((n, i) => { n.position.copy(this.rig.place[i]); n.quaternion.copy(this.rig.turn[i]); });
+    const b = this.clock % 3.9, blink = Math.max(p[148] > .55 ? 1 : 0, b < .16 ? Math.sin(b / .16 * Math.PI) : 0);
+    const want = { jaw: Math.max(0, Math.min(p[143], .7) - .12) * .6, browUp: Math.max(0, Math.min(1, p[144]) - .15), browDown: p[145] * .7, smile: Math.min(.7, .16 + p[146] * .45), pucker: p[147] * .6, blink: Math.max(.1, blink) }, s = Math.min(1, dt * 14);
+    for (const k in want) this.shown[k] = k === 'blink' || !(k in this.shown) ? want[k] : this.shown[k] + (want[k] - this.shown[k]) * s;
+    for (const [m, names] of this.faces) names.forEach((n, i) => { m.morphTargetInfluences[i] = this.shown[n] || 0; });
   }
   resize(w, h) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   draw() { this.r.render(this.scene, this.cam); }

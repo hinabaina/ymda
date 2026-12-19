@@ -54,7 +54,7 @@ new IntersectionObserver(async ([e], o) => {
   o.disconnect();
   try {
     const { loadData, Translator, Player, Figure } = await import('./signer.js');
-    const data = await loadData(root + 'assets/'), tr = new Translator(data), pl = new Player(data), fig = new Figure($('#signer'));
+    const data = await loadData(root + 'assets/'), tr = new Translator(data), pl = new Player(data), fig = await Figure.load($('#signer'), root + 'assets/signer/');
     const fit = () => fig.resize($('#signer').clientWidth, $('#signer').clientHeight);
     fit(); addEventListener('resize', fit);
     pl.onword = u => { now.textContent = ''; if (u) { const s = document.createElement('span'); s.textContent = u.word; now.append(s); } };
@@ -63,7 +63,7 @@ new IntersectionObserver(async ([e], o) => {
     new IntersectionObserver(([x]) => { visible = x.isIntersecting; if (visible) { last = 0; requestAnimationFrame(tick); } }).observe(box);
     const tick = t => { if (!visible) return; const dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t; pl.step(dt); fig.apply(pl.pose, dt); fig.draw(); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
-    window.ymda = { pl, tr, fig };
+    window.ishara = { pl, tr, fig };
     if (!input.value) say(PHRASES[lang][0]); else show(input.value);
   } catch (err) { now.textContent = document.body.dataset.lang === 'kk' ? 'Браузеріңіз 3D көрсете алмады. Бағдарламада бәрі жұмыс істейді.' : 'Браузер не смог показать 3D. В программе всё работает.'; console.error(err); }
 }, { rootMargin: '400px' }).observe(box);

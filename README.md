@@ -1,4 +1,4 @@
-# Ымда
+# Ишара (Ishara)
 
 macOS app: speech from any video shown in sign language, and signs from the camera turned into text (Russian and Kazakh).
 

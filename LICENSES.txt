@@ -1,4 +1,4 @@
-Ымда 1.0
+Ишара 1.1
 
 Распознавание жестов: модель S3D из проекта Easy_sign (ai-forever), лицензия CC BY-SA 4.0, github.com/ai-forever/easy_sign. Изменений в модели нет.
 
@@ -11,3 +11,5 @@
 Формы русских слов: pymorphy3 и словарь OpenCorpora, CC BY-SA 3.0.
 
 Запуск моделей: ONNX Runtime (Microsoft), лицензия MIT.
+
+Фигура переводчика создана в Blender с помощью MPFB (MakeHuman Community): сетка, скелет, кожа, глаза и свитер (M. Toigo, «fisherman sweater»), волосы (M. Toigo, «blunt bob»), мимика (M. Suominen). Все исходные материалы под CC0.
