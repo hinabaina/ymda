@@ -54,7 +54,7 @@ new IntersectionObserver(async ([e], o) => {
   o.disconnect();
   try {
     const { loadData, Translator, Player, Figure } = await import('./signer.js');
-    const data = await loadData(root + 'assets/'), tr = new Translator(data), pl = new Player(data), fig = await Figure.load($('#signer'), root + 'assets/signer/');
+    const data = await loadData(root + 'assets/'), tr = new Translator(data), fig = await Figure.load($('#signer'), root + 'assets/signer/'), pl = new Player(data, fig.body);
     const fit = () => fig.resize($('#signer').clientWidth, $('#signer').clientHeight);
     fit(); addEventListener('resize', fit);
     pl.onword = u => { now.textContent = ''; if (u) { const s = document.createElement('span'); s.textContent = u.word; now.append(s); } };
