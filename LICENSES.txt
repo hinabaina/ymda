@@ -4,7 +4,7 @@
 
 Движения аватара получены из видео набора данных Slovo: Russian Sign Language Dataset (А. Капитанов, К. Кванчиани, А. Нагаев, Е. Петрова), вариант лицензии CC BY-SA 4.0, github.com/hukenovs/slovo. Из видео взяты только координаты суставов; файл signs.bin распространяется на условиях CC BY-SA 4.0.
 
-Казахские дактильные буквы построены по таблице из статьи «A comparison of convolutional neural networks for Kazakh sign language recognition», CC BY 4.0, doi.org/10.5281/zenodo.5642519.
+Казахские дактильные буквы построены по таблице из статьи «A comparison of convolutional neural networks for Kazakh sign language recognition», CC BY 4.0, doi.org/10.15587/1729-4061.2021.241535.
 
 Распознавание речи: GigaAM Multilingual (SaluteDevices), лицензия MIT, в формате ONNX от istupakov. Поиск речи: Silero VAD, лицензия MIT.
 
