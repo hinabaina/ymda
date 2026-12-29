@@ -23,7 +23,7 @@ export async function loadData(base) {
 /* ---------- text to signs ---------- */
 
 const set = s => new Set(s.split(' '));
-const RU_SERVICE = set('а и но же ли бы то в во на по к ко с со у от до из за при для о об про чтобы как так что ну вот через перед свой свое своя свои себя является был была было были будет есть-ли');
+const RU_SERVICE = set('а и но давай давайте же ли бы то в во на по к ко с со у от до из за при для о об про чтобы как так что ну вот через перед свой свое своя свои себя является был была было были будет есть-ли');
 const KK_SERVICE = set('және пен бен да де та те үшін туралы дейін бойынша болып деп деген бірақ ал ақ ғой еді екен ма ме ба бе па пе өз өзі');
 const PLURAL = 'лар лер дар дер тар тер'.split(' '), POSS = 'ымыз іміз мыз міз ыңыз іңіз ңыз ңіз сы сі ым ім ың ің ы і м ң'.split(' '),
   CASES = 'ның нің дың дің тың тің нда нде нан нен дан ден тан тен мен бен пен ға ге қа ке на не ны ні ды ді ты ті да де та те а е н'.split(' '),
@@ -33,7 +33,11 @@ const PLURAL = 'лар лер дар дер тар тер'.split(' '), POSS = '�
 const SLOTS = [PLURAL, POSS, CASES, PRED, PLURAL, POSS, CASES, PRED];
 const chain = (r, i = 0) => !r || (i < SLOTS.length && (SLOTS[i].some(s => r.startsWith(s) && chain(r.slice(s.length), i + 1)) || chain(r, i + 1)));
 const tail = r => !r || TENSE.some(t => r.startsWith(t) && (a => !a || PERSON.includes(a) || chain(a))(r.slice(t.length)));
+/* жаз is "summer" and "write": a request or "I do" is about the verb. */
+const ONLY_VERB = /^([ыі]?ң[ыі]з)?(шы|ші)?$|^[ае](м[ыі]н|с[ыі]ң|с[ыі]з|м[ыі]з|д[ыі])$/;
 function verbTail(r) {
+  // A request: кіріңіз, көмектесші, көмектесіңізші, қарашы, барайық.
+  if (/^([ыі]?ң[ыі]з|йік|йық|ейік|айық)?(шы|ші)?$/.test(r)) return { neg: false };
   if (tail(r)) return { neg: false };
   for (const n of ['ма', 'ме', 'ба', 'бе', 'па', 'пе']) if (r.startsWith(n) && tail(r.slice(2))) return { neg: true };
   return null;
@@ -53,11 +57,13 @@ function number(n) {
 
 export class Translator {
   constructor(data) { this.d = data; this.alt = new Map(); for (const s in data.kk) { const v = s.endsWith('-'), b = v ? s.slice(0, -1) : s, l = SOFT[b.at(-1)]; if (l) this.alt.set((v ? '-' : '') + b.slice(0, -1) + l, s); } }
-  kazakh(w) {
+  /* `from`: the shortest beginning to try. Pairs of words must match across the space. */
+  kazakh(w, from = 2) {
     const { kk } = this.d;
     if (kk[w]) return kk[w];
-    for (let i = w.length - 1; i >= 2; i--) {
+    for (let i = w.length - 1; i >= from; i--) {
       const h = w.slice(0, i), r = w.slice(i), n = kk[h] || kk[this.alt.get(h)];
+      if (n && kk[h + '-'] && r && ONLY_VERB.test(r)) return kk[h + '-'];
       if (n && chain(r)) return n;
       const v = kk[h + '-'] || kk[this.alt.get('-' + h)], t = v && verbTail(r);
       if (t) return t.neg ? v + '+не' : v;
@@ -69,6 +75,8 @@ export class Translator {
     const spell = w => { const c = [...w].flatMap(x => (LATIN[x] || (x === 'x' ? 'кс' : x)).split('')).filter(x => this.d.clips.has(x)); if (c.length) out.push({ word: w, clips: c, spelled: true }); };
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
+      const key = w + '-' + words[i + 1], two = i + 1 < words.length && (lang === 'ru' ? this.d.ru[key] : this.kazakh(key, w.length + 3));
+      if (two) { out.push({ word: w + ' ' + words[++i], clips: two.split('+') }); continue; }
       if (/^\d+$/.test(w)) { out.push({ word: w, clips: number(+w.slice(0, 6)) }); continue; }
       if (lang === 'ru' && w === 'не' && this.d.ru[words[i + 1]]) { out.push({ word: words[++i], clips: this.d.ru[words[i]].split('+') }, { word: 'не', clips: ['не'] }); continue; }
       if (lang === 'kk' && w === 'мен' && i && !words.slice(i + 1).some(x => /(мын|мін|дым|дім|тым|тім)$/.test(x))) continue;
